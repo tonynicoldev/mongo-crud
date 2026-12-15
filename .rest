@@ -2,6 +2,10 @@
 # Get all books
 GET http://localhost:3000/books
 
+###
+# Get all books with a positive rating
+GET http://localhost:3000/books?rating=1
+
 ### Specify author. Will find nearest match
 GET http://localhost:3000/books/bill
 
@@ -32,7 +36,7 @@ GET http://localhost:3000/books/tony
 PATCH http://localhost:3000/book
 Content-Type: application/json
 
-{ "id": "6ad8e9e42b80208b91efbcb1",
+{ "id": "6b2009474279430fc3951f8c",
   "reviews": [{
     "comments": "Wow! This is a must buy book"
   }]
@@ -44,12 +48,12 @@ Content-Type: application/json
 PUT http://localhost:3000/book
 Content-Type: application/json
 
-{ "id": "6ad8e9e42b80208b91efbcb1",
-  "author": "Tony Nicol",
-  "title": "A big book about nothing",
+{ "id": "6b2009474279430fc3951f8c",
+  "author": "Tony Nicol MBE",
+  "title": "A big book about something",
   "reviews": [
     {
-      "name": "Tony Nicol",
+      "name": "An important person",
       "comments": "Fantastic book. How does he do it?"
     }
   ]
@@ -60,4 +64,4 @@ Content-Type: application/json
 DELETE http://localhost:3000/book
 Content-Type: application/json
 
-{ "id": "6ad8ccd5943b2b77adf7884c" }
+{ "id": "6b2009474279430fc3951f8c" }

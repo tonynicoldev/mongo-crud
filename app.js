@@ -2,27 +2,28 @@ const express = require('express');
 const app = express();
 const { MongoClient, ObjectId } = require('mongodb'); // We only need these two classes from the library
 const regexEscape = require('regex-escape').default;  // Escapes regular expressions entered by users (findByAuthor uses it)
-require('dotenv').config();
 
-const NODE_PORT = process.env.APP_PORT;
-const CON_STR = process.env.CON_STR;
+const PORT=3000;
+CON_STR='mongodb://localhost:4000/booksdb';   // using mongo container 
+//CON_STR=mongodb://localhost:27017/booksdb   // using installed mongo
+//CON_STR=mongodb+srv://tony:mongoatlas12@cluster0.cifvaru.mongodb.net/booksDb?retryWrites=true&w=majority // for atlas
 
-app.use(express.urlencoded({ extended: true }))
-app.use(express.json())
 
-const client = new MongoClient(CON_STR); // MongoDB handles pooling automatically
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 
-let db; 
+let db;
 let booksCollection;
 
 async function start() {
   try {
-    await client.connect(); // Create tcp connection and pool 
-    db = client.db() // Uses DB name from connection string
+    const client = new MongoClient(CON_STR);  // Create MongoDB client (connection pooling is auto managed by the driver)
+    await client.connect();                   // Connect to mongo server
+    db = client.db();                         // Get reference to the database
     booksCollection = db.collection('books'); // Get access to the books collection
 
     console.log(`MongoDB connected to: ${db.databaseName}`);
-    app.listen(NODE_PORT, () => console.log(`Listening on port ${NODE_PORT}`)); // Start http server now database is up
+    app.listen(PORT, () => console.log(`Listening on port ${PORT}`)); // Start http server now database is up
   } catch (err) {
     console.error(err);
     process.exit(1);
@@ -32,20 +33,21 @@ async function start() {
 start(); // Bootstrap the app
 
 
-// ***** Routes *******
+// ****************** Routes - would normally be in a router **************************
 
 app.get('/', (req, res) => {
   res.send(`Mongo app is alive`);
 })
 
 
-// ⭐ Get all books with an optional minimum rating in the query. i.e. >= to rating
+// Get all books with an optional minimum rating in the query. i.e. >= to rating
+// Note: this is a demo. You would generally need to validate data such as rating
 app.get('/books', async (req, res) => {
   const rating = Number(req.query.rating);
   let books;
   try {
-    if (rating >=0)
-      books = await booksCollection.find({ rating: { $gte: rating }}).toArray();
+    if (rating >= 0)
+      books = await booksCollection.find({ rating: { $gte: rating } }).toArray();
     else
       books = await booksCollection.find().toArray();
 
@@ -58,9 +60,9 @@ app.get('/books', async (req, res) => {
 
 
 
-// ⭐ Find author but emulate SQL "like"
+// Find author but emulate SQL "like"
 app.get('/books/:author', async (req, res) => {
-  const like = regexEscape(req.params.author);
+  const like = regexEscape(req.params.author); // Using regex so escape it to avoid regex injection - e.g. .* is everything
 
   try {
     const books = await booksCollection.find({
@@ -75,9 +77,9 @@ app.get('/books/:author', async (req, res) => {
 })
 
 
-// ⭐ Add a new book
+// Add a new book
 app.post('/book', async (req, res) => {
-  const book = req.body; 
+  const book = req.body;
 
   try {
     await booksCollection.insertOne(book);
@@ -88,7 +90,7 @@ app.post('/book', async (req, res) => {
 })
 
 
-// ⭐Partially update a document
+// Partially update a document
 app.patch('/book', async (req, res) => {
   const id = req.body.id;
   const doc = req.body;
@@ -109,7 +111,7 @@ app.patch('/book', async (req, res) => {
 })
 
 
-// ⭐ Replace the whole document but the ID shouldn't change or that's a new book
+// Replace the whole document but the ID shouldn't change or that's a new book
 app.put('/book', async (req, res) => {
   const id = req.body.id;
   const doc = req.body;
@@ -130,7 +132,7 @@ app.put('/book', async (req, res) => {
 })
 
 
-// ⭐ Delete a book based on id
+// Delete a book based on id
 app.delete('/book', async (req, res) => {
   const id = req.body.id;
 
@@ -145,7 +147,7 @@ app.delete('/book', async (req, res) => {
 })
 
 
-// ⭐ 404 FALLBACK
+// 404 Fallback
 app.use((req, res) => {
   res.status(404).send(`${req.url} not found`);
 })
